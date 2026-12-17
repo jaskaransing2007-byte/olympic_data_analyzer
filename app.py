@@ -14,9 +14,14 @@ st.set_page_config(page_title='Olympic Data Analytics', page_icon=page_icon, lay
 
 @st.cache_data
 def load_data():
-    """Load and preprocess the Olympic datasets once per session/cache."""
-    raw_df = pd.read_csv('data/athlete_events.csv')
-    regions = pd.read_csv('data/noc_regions.csv')
+    """Load and preprocess the Olympic datasets in chunks to keep peak RAM low."""
+    cols = ['Name', 'Sex', 'Age', 'Height', 'Weight', 'Team', 'NOC', 'Games', 'Year', 'Season', 'City', 'Sport', 'Event', 'Medal']
+    chunks = [
+        chunk[chunk['Season'] == 'Summer'].drop(columns=['Season'])
+        for chunk in pd.read_csv('data/athlete_events.csv', usecols=cols, chunksize=50000)
+    ]
+    raw_df = pd.concat(chunks, ignore_index=True)
+    regions = pd.read_csv('data/noc_regions.csv', usecols=['NOC', 'region'])
     return preprocessor.preprocess(raw_df, regions)
 
 
@@ -100,7 +105,7 @@ if user_menu == 'Overall Analysis':
     st.plotly_chart(fig)
 
     st.title('No. of Events over time(Every Sport)')
-    fig, ax = plt.subplots(figsize=(25, 25))
+    fig, ax = plt.subplots(figsize=(16, 14))
     x = df.drop_duplicates(['Year', 'Sport', 'Event'])
     ax = sns.heatmap(
         x.pivot_table(index='Sport', columns='Year', values='Event', aggfunc='count').fillna(0).astype('int'),
@@ -136,7 +141,7 @@ if user_menu == 'Country-wise Analysis':
         st.write("No data available for selected country.")
     else:
         # Heatmap plot
-        fig, ax = plt.subplots(figsize=(20, 20))
+        fig, ax = plt.subplots(figsize=(14, 10))
         ax = sns.heatmap(pt, annot=True)
         st.pyplot(fig)
         plt.close(fig)
