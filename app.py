@@ -1,11 +1,13 @@
 import os
+import numpy as np
 import streamlit as st
 import pandas as pd
 import preprocessor, helper
 import plotly.express as px
+import plotly.graph_objects as go
 import matplotlib.pyplot as plt
 import seaborn as sns
-import plotly.figure_factory as ff
+from scipy.stats import gaussian_kde
 
 # for opening the web app in wide mode by default
 page_icon = 'img/favicon.png' if os.path.exists('img/favicon.png') else None
@@ -150,6 +152,27 @@ if user_menu == 'Country-wise Analysis':
     top10_df = helper.most_successful_countrywise(df,selected_country)
     st.table(top10_df)
 
+def create_kde_figure(series_list, labels):
+    """Build a Plotly KDE line chart using SciPy without relying on deprecated figure_factory.create_distplot."""
+    valid = []
+    for series, label in zip(series_list, labels):
+        arr = series.dropna().to_numpy(dtype=float)
+        if arr.size >= 2 and np.ptp(arr) > 0:
+            valid.append((arr, label))
+
+    fig = go.Figure()
+    if not valid:
+        return fig
+
+    x_min = min(arr.min() for arr, _ in valid)
+    x_max = max(arr.max() for arr, _ in valid)
+    x_grid = np.linspace(x_min, x_max, 500)
+    for arr, label in valid:
+        kde = gaussian_kde(arr)
+        fig.add_trace(go.Scatter(x=x_grid, y=kde(x_grid), mode='lines', name=label))
+    return fig
+
+
 if user_menu == 'Athlete-wise Analysis':
     athlete_df = df.drop_duplicates(subset=['Name', 'region'])
 
@@ -158,7 +181,7 @@ if user_menu == 'Athlete-wise Analysis':
     x3 = athlete_df[athlete_df['Medal'] == 'Silver']['Age'].dropna()
     x4 = athlete_df[athlete_df['Medal'] == 'Bronze']['Age'].dropna()
 
-    fig = ff.create_distplot([x1, x2, x3, x4], ['Overall Age', 'Gold Medalist', 'Silver Medalist', 'Bronze Medalist'],show_hist=False, show_rug=False)
+    fig = create_kde_figure([x1, x2, x3, x4], ['Overall Age', 'Gold Medalist', 'Silver Medalist', 'Bronze Medalist'])
     fig.update_layout(autosize=False, width=1000, height=600, xaxis_title="Age", yaxis_title="Density")
     st.title("Distribution of Age for winning medals")
     st.plotly_chart(fig)
@@ -179,8 +202,8 @@ if user_menu == 'Athlete-wise Analysis':
         x.append(temp_df[temp_df['Medal'] == 'Gold']['Age'].dropna())
         name.append(sport)
 
-    fig = ff.create_distplot(x, name, show_hist=False, show_rug=False)
-    fig.update_layout(autosize=False, width=1000, height=600, xaxis_title="Age", yaxis_title="Gold Medalist")
+    fig = create_kde_figure(x, name)
+    fig.update_layout(autosize=False, width=1000, height=600, xaxis_title="Age", yaxis_title="Density")
     st.title("Distribution of Age w.r.t Sports(Gold Medalist)")
     st.plotly_chart(fig)
 
