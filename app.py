@@ -1,3 +1,4 @@
+import os
 import streamlit as st
 import pandas as pd
 import preprocessor, helper
@@ -7,15 +8,23 @@ import seaborn as sns
 import plotly.figure_factory as ff
 
 # for opening the web app in wide mode by default
-st.set_page_config(page_title='Olympic Data Analytics', page_icon='img/favicon.png', layout = 'wide', initial_sidebar_state = 'auto')
+page_icon = 'img/favicon.png' if os.path.exists('img/favicon.png') else None
+st.set_page_config(page_title='Olympic Data Analytics', page_icon=page_icon, layout = 'wide', initial_sidebar_state = 'auto')
 
-df = pd.read_csv('data/athlete_events.csv')
-region_df = pd.read_csv('data/noc_regions.csv')
 
-df = preprocessor.preprocess(df, region_df)
+@st.cache_data
+def load_data():
+    """Load and preprocess the Olympic datasets once per session/cache."""
+    raw_df = pd.read_csv('data/athlete_events.csv')
+    regions = pd.read_csv('data/noc_regions.csv')
+    return preprocessor.preprocess(raw_df, regions)
+
+
+df = load_data()
 
 st.sidebar.title('Olympics Data Analysis')
-st.sidebar.image('img/olympics.png')
+if os.path.exists('img/olympics.png'):
+    st.sidebar.image('img/olympics.png')
 
 user_menu = st.sidebar.radio(
     'Select an Option',
@@ -97,6 +106,7 @@ if user_menu == 'Overall Analysis':
         x.pivot_table(index='Sport', columns='Year', values='Event', aggfunc='count').fillna(0).astype('int'),
         annot=True)
     st.pyplot(fig)
+    plt.close(fig)
 
     st.title("Most successful Athletes")
     sport_list = df['Sport'].unique().tolist()
@@ -129,6 +139,7 @@ if user_menu == 'Country-wise Analysis':
         fig, ax = plt.subplots(figsize=(20, 20))
         ax = sns.heatmap(pt, annot=True)
         st.pyplot(fig)
+        plt.close(fig)
 
     st.title("Top 10 athletes of " + selected_country)
     top10_df = helper.most_successful_countrywise(df,selected_country)
@@ -179,6 +190,7 @@ if user_menu == 'Athlete-wise Analysis':
     fig,ax = plt.subplots()
     ax = sns.scatterplot(x=temp_df['Weight'], y=temp_df['Height'], hue=temp_df['Medal'], style=temp_df['Sex'], s=10)
     st.pyplot(fig)
+    plt.close(fig)
 
     st.title("Men Vs Women Participation Over the Years")
     final = helper.men_vs_women(df)
