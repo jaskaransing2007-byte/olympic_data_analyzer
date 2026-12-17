@@ -64,7 +64,7 @@ if user_menu == 'Overall Analysis':
     sports = df['Sport'].unique().shape[0]
     events = df['Event'].unique().shape[0]
     athletes = df['Name'].unique().shape[0]
-    nations = df['region'].unique().shape[0]
+    nations = df['region'].nunique()
 
     st.title('Top Statistics')
     col1, col2, col3 = st.columns(3)
@@ -159,7 +159,7 @@ if user_menu == 'Athlete-wise Analysis':
     x4 = athlete_df[athlete_df['Medal'] == 'Bronze']['Age'].dropna()
 
     fig = ff.create_distplot([x1, x2, x3, x4], ['Overall Age', 'Gold Medalist', 'Silver Medalist', 'Bronze Medalist'],show_hist=False, show_rug=False)
-    fig.update_layout(autosize=False, width=1000, height=600, xaxis_title="Age", yaxis_title="Winning Chance")
+    fig.update_layout(autosize=False, width=1000, height=600, xaxis_title="Age", yaxis_title="Density")
     st.title("Distribution of Age for winning medals")
     st.plotly_chart(fig)
 
@@ -209,7 +209,7 @@ st.sidebar.markdown("Project by: Harshita,Himesh,Jaskaran Singh")
 
 # Add your contact links in a list
 contact_links = [
-    {"text": "Jaskaran's Email", "link": "https://mail.google.com/mail/?view=cm&fs=1&to=jaskaransing20007@gmail.com"},
+    {"text": "Jaskaran's Email", "link": "https://mail.google.com/mail/?view=cm&fs=1&to=jaskaransing2007@gmail.com"},
     {"text": "Harshita's Email", "link": "https://mail.google.com/mail/?view=cm&fs=1&to=harshitakheterpal272005@gmail.com"},
     {"text": "Himesh's Email", "link": "https://mail.google.com/mail/?view=cm&fs=1&to=sharmahimesh801@gmail.com"}
 

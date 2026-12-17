@@ -105,7 +105,7 @@ def weight_v_height(df, sport):
         return athlete_df
 
 def men_vs_women(df):
-    athlete_df = df.drop_duplicates(subset=['Name', 'region'])
+    athlete_df = df.drop_duplicates(subset=['Year', 'Name', 'region'])
 
     men = athlete_df[athlete_df['Sex'] == 'M'].groupby('Year')['Name'].count().reset_index()
     women = athlete_df[athlete_df['Sex'] == 'F'].groupby('Year')['Name'].count().reset_index()
